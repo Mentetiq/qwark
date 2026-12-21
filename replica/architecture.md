@@ -597,3 +597,29 @@ broadcast channel consumed by `/api/events` (harness) or forwarded as the
    arc bug from the first silhouette draft (wrap-around control point averaging
    to the opposite diagonal, bending the star into a pinwheel) was fixed with
    `amid = a0 + π/4` and verified 4-fold symmetric (rot90 mean diff 0.06).
+
+## Cross-platform layer (pass 6)
+
+Qwark targets Windows 10/11 x64, Linux x86_64 and macOS 11+ from one codebase.
+Only the shell has platform branches; the library (router, SQLite, assistant,
+commands, TTS bridge, voices, settings) is OS-independent.
+
+| Concern | Windows | macOS | Linux |
+| :--- | :--- | :--- | :--- |
+| Webview / window | WebView2 (Tauri 2) | WKWebView, transparent via `macOSPrivateApi` | WebKitGTK 4.1 |
+| Tray | Tauri tray + `NotifyIconSettings\…\IsPromoted` promotion; exact `Shell_NotifyIconGetRect` anchor | menu-bar status item; Accessory at rest (`set_activation_policy`), Regular while open | StatusNotifier (libayatana-appindicator3); tray host required |
+| Flyout placement | above the tray icon (`tailSide: bottom`) | top-right below the menu bar (`tailSide: top`) | bottom-right above bottom panels (`bottom`), top-right for GNOME/Unity/Pantheon (`top`) |
+| Hotkey `Ctrl+Alt+Q` | `tauri-plugin-global-shortcut` (Win32) | same plugin (Carbon) — `Control+Option+Q` | same plugin (X11; may be unavailable on pure Wayland) |
+| Single instance | `tauri-plugin-single-instance` | same plugin | same plugin (DBus) |
+| Autostart | `HKCU\…\Run\Qwark` | `~/Library/LaunchAgents/com.qwark.desktop.plist` | `$XDG_CONFIG_HOME/autostart/qwark.desktop` |
+| Keychain | Windows Credential Manager (`windows-native`) | macOS Keychain (`apple-native`) | Secret Service (`sync-secret-service`, `crypto-rust`) |
+| Data dir | `%LOCALAPPDATA%\QwarkRS` | `~/Library/Application Support/QwarkRS` | `$XDG_DATA_HOME/qwark-rs` → `~/.local/share/QwarkRS` |
+| Clipboard | `arboard` (Win32) | `arboard` (AppKit) | `arboard` (X11 + Wayland data-control) |
+| Power / apps | `shutdown.exe`, `rundll32`, `notepad.exe` … | `osascript` System Events, `CGSession -suspend`, `open -a …` | `systemctl`, `loginctl`, `xdg-open`, first-available desktop apps |
+| Voice runtime | `.venv/Scripts/python.exe` | `.venv/bin/python` | `.venv/bin/python` |
+| Icon | `icon.ico`, PNGs | `icon.icns` | PNGs |
+
+The frontend learns the tail edge from the `qwark_set_mode` reply
+(`tailSide` → `html[data-tail-side]`), so the panel and the notice bubble flip
+their tail and entrance direction on top-panel desktops without any extra IPC.
+

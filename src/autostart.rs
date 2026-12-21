@@ -50,12 +50,14 @@ fn exe_path_clean() -> Result<String, String> {
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
 /// Registry values for executables with spaces are stored quoted.
+#[cfg(windows)]
 fn quoted_exe(path: &str) -> String {
     format!("\"{}\"", path.trim().trim_matches('"'))
 }
 
 /// Compare a Run value with the current executable, ignoring quotes, outer spaces
 /// and case (Windows paths are case-insensitive).
+#[cfg(windows)]
 fn command_matches(value: &str, exe: &str) -> bool {
     let registered = value.trim().trim_matches('"').trim();
     let current = exe.trim().trim_matches('"').trim();

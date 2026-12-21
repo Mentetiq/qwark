@@ -1,7 +1,7 @@
 # Build log — Qwark Rust rebuild
 
 Project: this repository (the Rust project was added beside the original Python/Qt code).
-Started: 2026-12-19 · Pass 1 (web build) 2026-12-20 · Pass 2 (native exe) 2026-12-20 · Pass 3 (corner overlay + RustonOS theme) 2026-12-20/21 · Pass 4 (16 languages, English default + Piper neural voices) 2026-12-21 · Pass 5 (tray flyout above the taskbar icon + automatic system language) 2026-12-21 · Pass 5.1 (native chrome fixes: no purple/grey frame, Alt+Tab, visible tail, tail-anchored motion) 2026-12-21 · Pass 5.2 (RustonOS exe icon re-embedded, status-dot halo unclipped, user-message Copy/Edit, no orange focus frame) 2026-12-21 · Pass 5.3 (sunset-gradient Q logo in GTA6 style for exe, tray, favicon and UI brand mark) 2026-12-21 · Pass 5.4 (final logo: cream tile, chat bubble with a symmetric spark cut out — gentle sunset palette, no letter) 2026-12-21.
+Started: 2026-12-19 · Pass 1 (web build) 2026-12-20 · Pass 2 (native exe) 2026-12-20 · Pass 3 (corner overlay + RustonOS theme) 2026-12-20/21 · Pass 4 (16 languages, English default + Piper neural voices) 2026-12-21 · Pass 5 (tray flyout above the taskbar icon + automatic system language) 2026-12-21 · Pass 5.1 (native chrome fixes: no purple/grey frame, Alt+Tab, visible tail, tail-anchored motion) 2026-12-21 · Pass 5.2 (RustonOS exe icon re-embedded, status-dot halo unclipped, user-message Copy/Edit, no orange focus frame) 2026-12-21 · Pass 5.3 (sunset-gradient Q logo in GTA6 style for exe, tray, favicon and UI brand mark) 2026-12-21 · Pass 5.4 (final logo: cream tile, chat bubble with a symmetric spark cut out — gentle sunset palette, no letter) 2026-12-21. · Pass 6 (cross-platform: Windows, Linux and macOS from one codebase) 2026-12-21.
 
 Pass 1 shipped a loopback web build. Pass 2 turned it into a native exe (Tauri
 v2 window, in-process router, single API key, autostart). Pass 3 fixed the core
@@ -145,3 +145,42 @@ added automatic first-run system language; the matrix counts are unchanged.
    letter/silhouette explorations live in `replica/logo-variants/` with their
    generators `replica/scripts/logo_variants.py` and
    `replica/scripts/logo_silhouettes.py`.
+
+## Pass 6 — cross-platform (Windows · Linux · macOS)
+
+Goal: Qwark runs on all three major desktop operating systems from the same
+codebase, with native behaviour on each instead of a Windows-only shell.
+
+- **Single instance and hotkey** moved from hand-written WinAPI (`CreateMutexW`
+  / `RegisterHotKey`) to the official `tauri-plugin-single-instance` and
+  `tauri-plugin-global-shortcut` plugins: Win32 on Windows, Carbon on macOS,
+  X11 on Linux. The hotkey is registered after plugin setup, so a taken
+  combination or a Wayland session only logs a warning and the tray icon keeps
+  working. Second launch still emits `qwark:tray {action: open}`.
+- **Flyout anchoring per desktop**: `qwark_set_mode` now answers
+  `tailSide: "bottom" | "top"`. Windows keeps the exact `Shell_NotifyIconGetRect`
+  anchor above the tray icon; macOS and GNOME/Unity/Pantheon top bars get a
+  flyout that drops from the top-right corner with the tail pointing up
+  (`html[data-tail-side="top"]` CSS, notice bubble included); bottom-panel
+  Linux desktops (KDE, XFCE, Cinnamon, MATE, LXQt) sit bottom-right above the
+  panel with the tail pointing down.
+- **macOS**: `macOSPrivateApi` + `macos-private-api` feature for the transparent
+  window, the app is an Accessory (menu bar only, no Dock icon) at rest and
+  switches to Regular while a window is open, `icon.icns` added.
+- **Linux**: XDG autostart entry (`~/.config/autostart/qwark.desktop`),
+  Secret Service keyring (`sync-secret-service` + `crypto-rust`), Wayland
+  clipboard feature on `arboard`, XDG data dir, `xdg-open` + first-available
+  desktop app aliases, `systemctl` / `loginctl` power actions.
+- **Autostart** is now per OS: Windows Run value, macOS LaunchAgent plist
+  (`com.qwark.desktop`), XDG desktop entry; unit tests for the plist and
+  desktop-entry render/parse round-trips.
+- **Secrets**: `keyring` features are target-specific (`windows-native`,
+  `apple-native`, `sync-secret-service`); `backend()` reports Credential
+  Manager / macOS Keychain / Secret Service accordingly.
+- **i18n**: sign-in and theme copy is OS-neutral in all 16 locales.
+- **CI**: `.github/workflows/ci.yml` runs fmt, clippy `-D warnings` and
+  `cargo test` on windows-latest, ubuntu-22.04 and macos-latest;
+  `.github/workflows/release.yml` builds `Qwark.exe`, `Qwark-linux-x86_64` and
+  `Qwark-macos-universal` (lipo) from a tag. The Windows-only native smoke
+  (`native_smoke.py`) still validates the real exe; browser E2E is
+  OS-independent.
