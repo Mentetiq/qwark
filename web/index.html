@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4EAE3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#211F2B" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Qwark — a quiet local-first desktop companion with timers, memories, weather and model fallback.">
+  <title>Qwark</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#app" data-i18n="skip">Skip to content</a>
+  <div id="app" class="app-root"></div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-region" role="region" aria-label="Notifications" aria-live="polite"></div>
+  <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <noscript>
+    <div class="noscript-card">
+      <h1>Qwark</h1>
+      <p>Qwark's interface needs JavaScript to run. Enable it in the WebView2 Runtime and reopen Qwark.</p>
+    </div>
+  </noscript>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

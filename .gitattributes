@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary
+
+# Repository language stats: Qwark is a Rust project; the embedded UI and the
+# design/test notes live in the repo but are not the codebase itself.
+web/** linguist-vendored
+replica/** linguist-documentation
+tts/*.py linguist-documentation

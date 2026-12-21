@@ -1,0 +1,70 @@
+Qwark browser-harness E2E report (binary: target/debug/qwark-web.exe -- loopback dev/test harness; the shipped Qwark.exe is the zero-port tray-flyout app)
+covers: English-default onboarding on a simulated English system, all 16 UI languages live (442 keys each incl. the Edit/Copy message controls), volume 0 default + persistence, 20 Piper voices / 16 groups, real neural previews via /api/tts, replay-at-volume-0 hint, chat, Copy and Edit on user messages (prefill, editing bar, Save and send, Esc/Cancel restoring the previous draft, resend replacing the edited turn and every later reply in the UI, the model context and SQLite, S03-chat-edit.png), Stop, history, export, design page, mobile onboarding (scoped phone breakpoint), and a fresh server with QWARK_SYSTEM_LANGUAGE=ru opening Russian onboarding automatically (S01-auto-ru.png). All screenshots show the final pass-5.4 logo: a cream glass tile with a pastel pink -> coral -> peach -> gold chat bubble and a symmetric four-point spark cut out
+[e2e] main Qwark server on http://127.0.0.1:65521 (mock upstream http://127.0.0.1:65520)
+[e2e] screenshot S01.png
+[e2e] screenshot S01-step2.png
+[e2e] screenshot S01-step3.png
+[e2e] onboarding completed
+[e2e] screenshot S02.png
+[e2e] screenshot S03-empty.png
+[e2e] hotkey open/close works
+[e2e] screenshot S05-communication.png
+[e2e] screenshot S06-appearance-en.png
+[e2e] screenshot S06-appearance.png
+[e2e] appearance controls and all 16 languages verified
+[e2e] screenshot S07-speech.png
+[e2e] speech settings verified
+[e2e] neural TTS endpoint verified (54828 bytes of WAV from Piper)
+[e2e] screenshot S14-voices.png
+[e2e] voices section verified (real neural previews)
+[e2e] screenshot S08-models.png
+[e2e] screenshot S08-models-key-saved.png
+[e2e] models & keys verified
+[e2e] screenshot S09-account.png
+[e2e] screenshot S10-integrations.png
+[e2e] GitHub integration verified
+[e2e] memory add/duplicate verified
+[e2e] screenshot S13-about.png
+[e2e] settings walkthrough completed
+[e2e] weather command verified
+[e2e] free-form streamed answer + prompt injection verified
+[e2e] screenshot S03-chat.png
+[e2e] timer + remember verified
+[e2e] copy of a user message verified
+[e2e] screenshot S03-chat-edit.png
+[e2e] edit & resend of a user message verified (branch replaced in the UI, the model context and SQLite)
+[e2e] power confirmation cancel verified
+[e2e] GitHub issue confirm button verified
+[e2e] Stop streaming verified
+[e2e] screenshot S04-history.png
+[e2e] history load/delete verified
+[e2e] screenshot S11-automation.png
+[e2e] export verified (no secrets)
+[e2e] screenshot S12-memory.png
+[e2e] screenshot S05-search.png
+[e2e] settings search verified
+[e2e] screenshot S15-design-dark.png
+[e2e] screenshot S15-design-light.png
+[e2e] desktop dark walkthrough complete
+[e2e] screenshot S02-light.png
+[e2e] screenshot S03-chat-light.png
+[e2e] screenshot S06-appearance-light.png
+[e2e] screenshot S08-models-light.png
+[e2e] screenshot S14-voices-light.png
+[e2e] screenshot S12-memory-light.png
+[e2e] desktop light context complete
+[e2e] screenshot S01-mobile.png
+[e2e] screenshot S01-step2-mobile.png
+[e2e] mobile onboarding screenshots complete
+[e2e] screenshot S01-auto-ru.png
+[e2e] system-language auto-detection verified (ru)
+[e2e] screenshot S02-mobile.png
+[e2e] screenshot S03-mobile-empty.png
+[e2e] screenshot S03-mobile-chat.png
+[e2e] screenshot S03-mobile-mic-unsupported.png
+[e2e] screenshot S05-mobile-communication.png
+[e2e] screenshot S07-mobile-speech.png
+[e2e] screenshot S08-mobile-models.png
+[e2e] mobile context complete
+[e2e] final API assertions passed
+[e2e] ALL E2E CHECKS PASSED

@@ -1,0 +1,31 @@
+# Rust build output & packaged binary
+/target/
+/gen/
+/Qwark.exe
+*.pdb
+
+# Local runtimes, voice models and runtime data
+/.venv/
+/models/
+/logs/
+/cache/
+/data/
+/tests/out/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.wav
+*.mp3
+.env
+
+# Internal working folders (screenshots live in assets/)
+/replica/clone-screens/
+/replica/logo-variants/
+/replica/screens/
+/replica/recon.md
+
+# Python caches
+__pycache__/
+*.pyc

@@ -1,0 +1,29 @@
+Qwark contrast report — dark theme (WCAG 2.1, AA text 4.5:1, UI 3:1)
+
+  AAA  15.37:1  text                     on bg              
+  AAA  16.52:1  text                     on surface         
+  AAA  14.14:1  text                     on surface-muted   
+  AAA  12.37:1  text                     on accent-soft     
+  AAA   9.16:1  text-muted               on bg              
+  AAA   9.84:1  text-muted               on surface         
+  AAA   8.42:1  text-muted               on surface-muted   
+  AAA   8.35:1  accent                   on bg              
+  AAA   8.98:1  accent                   on surface         
+  AA    6.73:1  accent                   on accent-soft     
+  AAA   8.60:1  on-accent                on accent          
+  AAA  10.02:1  on-accent                on accent-hover    
+  AAA   8.21:1  on-danger                on danger          
+  AAA   7.39:1  danger                   on bg              
+  AAA   7.95:1  danger                   on surface         
+  AA    6.45:1  danger                   on danger-bg       
+  AAA  10.03:1  success                  on bg              
+  AAA  10.78:1  success                  on surface         
+  AAA  11.12:1  warning                  on bg              
+  AAA  11.96:1  warning                  on surface         
+  AAA   9.09:1  warning                  on warning-bg      
+  AA    4.41:1  border-input             on bg              
+  AA    4.74:1  border-input             on surface         
+  AA    9.73:1  focus                    on bg              
+  AA   10.45:1  focus                    on surface         
+
+21 text pairs + 4 UI pairs checked, 0 failures.

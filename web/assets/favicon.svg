@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFAF4"/>
+      <stop offset=".55" stop-color="#FFECDE"/>
+      <stop offset="1" stop-color="#FFD6C4"/>
+    </linearGradient>
+    <radialGradient id="haze" cx=".5" cy=".56" r=".62">
+      <stop offset="0" stop-color="#FF5A78" stop-opacity=".2"/>
+      <stop offset=".55" stop-color="#FF9A58" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#FFB36A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fill" gradientUnits="userSpaceOnUse" x1="14.22" y1="7.04" x2="48.07" y2="61.96">
+      <stop offset="0" stop-color="#FF4694"/>
+      <stop offset=".3" stop-color="#FF607C"/>
+      <stop offset=".56" stop-color="#FF8064"/>
+      <stop offset=".8" stop-color="#FFA670"/>
+      <stop offset="1" stop-color="#FFD090"/>
+    </linearGradient>
+    <linearGradient id="gloss" gradientUnits="userSpaceOnUse" x1="0" y1="7.04" x2="0" y2="55.42">
+      <stop offset="0" stop-color="#fff" stop-opacity=".24"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feGaussianBlur stdDeviation="1.28"/>
+    </filter>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#000"/>
+      <path d="M21.44 7.04h21.12a15.04 15.04 0 0 1 15.04 15.04v16a15.04 15.04 0 0 1-15.04 15.04H21.44a15.04 15.04 0 0 1-15.04-15.04v-16A15.04 15.04 0 0 1 21.44 7.04Z" fill="#fff"/>
+      <path d="M18.24 49.28 28.16 51.2 11.2 60.8Z" fill="#fff"/>
+      <path d="M32 14.72Q33.914 27.846 47.04 29.76Q33.914 31.674 32 44.8Q30.086 31.674 16.96 29.76Q30.086 27.846 32 14.72Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="14.4" fill="url(#tile)"/>
+  <rect width="64" height="64" rx="14.4" fill="url(#haze)"/>
+  <g transform="translate(0 1.54)" opacity=".59" filter="url(#shadow)">
+    <g mask="url(#cut)">
+      <path d="M21.44 7.04h21.12a15.04 15.04 0 0 1 15.04 15.04v16a15.04 15.04 0 0 1-15.04 15.04H21.44a15.04 15.04 0 0 1-15.04-15.04v-16A15.04 15.04 0 0 1 21.44 7.04Z" fill="#70304E"/>
+      <path d="M18.24 49.28 28.16 51.2 11.2 60.8Z" fill="#70304E"/>
+    </g>
+  </g>
+  <g mask="url(#cut)">
+    <path d="M21.44 7.04h21.12a15.04 15.04 0 0 1 15.04 15.04v16a15.04 15.04 0 0 1-15.04 15.04H21.44a15.04 15.04 0 0 1-15.04-15.04v-16A15.04 15.04 0 0 1 21.44 7.04Z" fill="url(#fill)"/>
+    <path d="M18.24 49.28 28.16 51.2 11.2 60.8Z" fill="url(#fill)"/>
+    <rect x="6.4" y="7.04" width="51.2" height="48.38" fill="url(#gloss)"/>
+  </g>
+  <rect x="1.024" y="1.024" width="61.952" height="61.952" rx="13.9" fill="none" stroke="#784652" stroke-opacity=".18" stroke-width=".512"/>
+</svg>

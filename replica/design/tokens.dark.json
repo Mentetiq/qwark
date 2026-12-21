@@ -1,0 +1,130 @@
+{
+  "_about": "Dark-theme contrast-check companion generated from tokens.json (darkColor/darkPairs). Check with contrast.py.",
+  "color": {
+    "bg": "#211F2B",
+    "surface": "#1B1826",
+    "surface-raised": "#262233",
+    "surface-muted": "#292534",
+    "card": "#1F1C2B",
+    "accent-soft": "#3E2C31",
+    "text": "#FDF8F4",
+    "text-muted": "#C5C1CB",
+    "accent": "#FFA476",
+    "accent-hover": "#FFB991",
+    "on-accent": "#2B1A10",
+    "danger": "#FF8F8F",
+    "on-danger": "#2B0D0D",
+    "danger-bg": "#3F2329",
+    "success": "#5FE3A1",
+    "warning": "#FFCF70",
+    "warning-bg": "#3A2E1A",
+    "border-input": "#8A8296",
+    "focus": "#FFB991"
+  },
+  "pairs": [
+    [
+      "text",
+      "bg"
+    ],
+    [
+      "text",
+      "surface"
+    ],
+    [
+      "text",
+      "surface-muted"
+    ],
+    [
+      "text",
+      "accent-soft"
+    ],
+    [
+      "text-muted",
+      "bg"
+    ],
+    [
+      "text-muted",
+      "surface"
+    ],
+    [
+      "text-muted",
+      "surface-muted"
+    ],
+    [
+      "accent",
+      "bg"
+    ],
+    [
+      "accent",
+      "surface"
+    ],
+    [
+      "accent",
+      "accent-soft"
+    ],
+    [
+      "on-accent",
+      "accent"
+    ],
+    [
+      "on-accent",
+      "accent-hover"
+    ],
+    [
+      "on-danger",
+      "danger"
+    ],
+    [
+      "danger",
+      "bg"
+    ],
+    [
+      "danger",
+      "surface"
+    ],
+    [
+      "danger",
+      "danger-bg"
+    ],
+    [
+      "success",
+      "bg"
+    ],
+    [
+      "success",
+      "surface"
+    ],
+    [
+      "warning",
+      "bg"
+    ],
+    [
+      "warning",
+      "surface"
+    ],
+    [
+      "warning",
+      "warning-bg"
+    ],
+    [
+      "border-input",
+      "bg",
+      "ui"
+    ],
+    [
+      "border-input",
+      "surface",
+      "ui"
+    ],
+    [
+      "focus",
+      "bg",
+      "ui"
+    ],
+    [
+      "focus",
+      "surface",
+      "ui"
+    ]
+  ]
+}
