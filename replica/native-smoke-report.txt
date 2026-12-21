@@ -1,4 +1,4 @@
-native window loaded http://tauri.localhost/#/onboarding (pid 26992)
+native window loaded http://tauri.localhost/#/onboarding (pid 11480)
 first run opened as a centred frameless window (1024x716) with drag bar and window buttons, listed on the taskbar / in Alt+Tab (S16-native-alt-tab.png)
 onboarding stage fills the window flush with its own rounded border; no clipped outer shadow, no system frame
 defaults confirmed: English UI, 20 neural Piper voices in 16 languages, speech volume 0
@@ -6,15 +6,22 @@ tray icon promoted to the taskbar notification area (HKCU NotifyIconSettings IsP
 onboarding finished and the window hid itself; the mascot now lives as the tray icon on the taskbar and the app left the taskbar / Alt+Tab
 Ctrl+Alt+Q opened the 440x668 panel flyout instantly (no keyboard-open animation): 6px above the taskbar, card flush with the window, visible tail at --tail-x=220px pointing at the tray icon, no frame, toasts below the header; focus went to the composer, no focus outline produced around the panel, status dot ring unclipped
 the hotkey again hid the flyout back to the resting state (taskbar / Alt+Tab clean)
-qwark_tts_speak returned a 137772-byte WAV synthesized by local Piper (en-ryan)
+qwark_tts_speak returned a 141868-byte WAV synthesized by local Piper (en-ryan)
 settings window is listed on the taskbar / in Alt+Tab while open (S16-native-alt-tab-settings.png), flush with no clipped-shadow frame
 settings opened as a centred RustonOS window (1108x724); single key saved, masked and tested
-NATIVE SMOKE FAILED: autostart card should show the enabled state
-cleanup removed the test autostart value
----- qwark.log (tail) ----
-2026-12-21T10:31:41.063404Z  INFO qwark: Qwark desktop starting version="0.2.0"
-2026-12-21T10:31:41.063749Z  WARN qwark::secrets: QWARK_INSECURE_MEMORY_SECRETS=1: using in-process secret storage; keys will not persist
-2026-12-21T10:31:41.855070Z  INFO qwark::native: promoted the tray icon to the taskbar notification area
-2026-12-21T10:31:47.411213Z  INFO qwark::api: onboarding completed mode=keys language=en
-2026-12-21T10:31:56.937458Z  INFO qwark::api: API key stored
-2026-12-21T10:32:01.401934Z  INFO qwark::api: autostart changed enabled=true
+autostart on wrote HKCU\...\Run\Qwark = "<exe folder>\Qwark.exe"
+autostart off removed the HKCU Run value
+title-bar close hid the window again (resting state: tray icon only, nothing on the taskbar / Alt+Tab)
+chat streamed into the flyout above the tray icon over Tauri events (qwark:chat)
+Copy on a user bubble put 'Расскажи о космосе' on the Windows clipboard
+Edit on the first user bubble rewrote it as 'What time is it now?' through qwark_stream_chat editMessageId; the old later turn was replaced in the flyout and in SQLite
+Stop cancelled the native stream and persisted the partial reply (qwark_stop_chat)
+Replay at the default volume 0 stayed silent and showed the volume hint
+notice bubble is not on the taskbar / Alt+Tab, has no clipped shadow and its tail points at the tray icon
+a due reminder opened a 420x116 notice bubble above the tray icon (qwark:notification) and hid again after dismiss
+a second launch exited immediately and woke the running instance: the panel opened with the pointer-driven entrance motion from the tray icon
+netstat confirms the Qwark.exe process opens no TCP listening ports
+Quit Qwark from About closed the process cleanly
+tray icon and hotkey setup reported no warnings in the app log
+fresh database on a Russian system opened onboarding in Russian automatically (language + voice ru-dmitri)
+ALL NATIVE SMOKE CHECKS PASSED
