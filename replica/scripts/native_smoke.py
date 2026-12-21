@@ -594,7 +594,7 @@ def main() -> int:
             wait_until(page, "document.querySelector('[data-action=\"toggle-autostart\"]').getAttribute('aria-checked') === 'true'", timeout=8000)
             value = read_run_value()
             check(value is not None and value.lower() == expected_value.lower(), f"HKCU Run value unexpected after enabling autostart: {value!r}")
-            check("On: Qwark opens when you sign in to Windows." in page.locator("#settingsContent").inner_text(), "autostart card should show the enabled state")
+            check("On: Qwark opens when you sign in." in page.locator("#settingsContent").inner_text(), "autostart card should show the enabled state")
             wait_toasts_gone(page, 6000)
             page.locator(".settings-content").evaluate("el => el.scrollTo(0, 0)")
             shot(page, screens, "S16-native-autostart.png")
