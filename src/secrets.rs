@@ -1,5 +1,6 @@
-//! Secret storage boundary. Real values live in the OS credential store
-//! (Windows Credential Manager through `keyring`); the rest of the app only ever
+//! Secret storage boundary. Real values live in the OS credential store through
+//! `keyring` — Windows Credential Manager, the macOS Keychain, or the
+//! freedesktop Secret Service on Linux — and the rest of the app only ever
 //! receives lists of keys for outbound auth or masked status for the UI.
 
 use std::collections::HashMap;
@@ -36,10 +37,31 @@ pub trait SecretStore: Send + Sync {
     }
 }
 
-/// Windows Credential Manager. Each account holds one credential whose payload is
+/// The OS credential store (Windows Credential Manager, macOS Keychain, or the
+/// Secret Service on Linux). Each account holds one credential whose payload is
 /// a JSON array, so one provider can rotate between several keys.
 pub struct KeyringStore {
     service: String,
+}
+
+/// Human-readable name of the native credential store, shown in the UI.
+pub fn keyring_backend_name() -> &'static str {
+    #[cfg(windows)]
+    {
+        "Windows Credential Manager"
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "macOS Keychain"
+    }
+    #[cfg(target_os = "linux")]
+    {
+        "Secret Service keyring"
+    }
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+    {
+        "OS keyring"
+    }
 }
 
 impl KeyringStore {
@@ -84,7 +106,7 @@ impl SecretStore for KeyringStore {
     }
 
     fn backend(&self) -> &'static str {
-        "Windows Credential Manager"
+        keyring_backend_name()
     }
 }
 

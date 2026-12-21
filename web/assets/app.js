@@ -309,6 +309,11 @@ function syncWindowMode(force = false) {
     if (reply && typeof reply.tailX === 'number' && reply.tailX > 0) {
       document.documentElement.style.setProperty('--tail-x', `${Math.round(reply.tailX)}px`);
     }
+    // `bottom` on Windows and bottom-panel Linux desktops (flyout above the tray
+    // icon), `top` on macOS and top-bar Linux desktops (flyout below the menu bar).
+    if (reply && (reply.tailSide === 'top' || reply.tailSide === 'bottom')) {
+      document.documentElement.dataset.tailSide = reply.tailSide;
+    }
     window.clearTimeout(panelEnterTimer);
     if (enterPanel) {
       // Armed only after the tail position is known so the panel grows out of the icon.

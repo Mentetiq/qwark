@@ -1,17 +1,23 @@
 //! Qwark desktop companion.
 //!
-//! At rest Qwark is its tray icon on the Windows taskbar (promoted out of the
-//! overflow on Windows 11) and the window is hidden. Clicking the icon, pressing
-//! Ctrl+Alt+Q or launching Qwark again opens a frameless, transparent flyout
-//! directly above that icon: the chat panel, or a small notice bubble for a due
-//! reminder. Settings and first-run onboarding open as centred RustonOS-style
-//! windows. Nothing listens on a network port: API calls go straight to the
-//! in-process axum router through Tauri IPC, chat streams and notifications are
-//! forwarded as Tauri events.
+//! At rest Qwark is its tray/menu-bar icon (on Windows 11 it is promoted out of
+//! the overflow) and the window is hidden. Clicking the icon, pressing
+//! Ctrl+Alt+Q (Control+Option+Q on macOS) or launching Qwark again opens a
+//! frameless, transparent flyout anchored to that icon: the chat panel, or a
+//! small notice bubble for a due reminder. On Windows and Linux (bottom panels)
+//! the flyout opens above the icon with its tail pointing down; on macOS and
+//! top-panel Linux desktops it drops from the top-right corner below the menu
+//! bar with its tail pointing up. Settings and first-run onboarding open as
+//! centred RustonOS-style windows. Nothing listens on a network port: API calls
+//! go straight to the in-process axum router through Tauri IPC, chat streams and
+//! notifications are forwarded as Tauri events.
 //!
-//! The tray icon/menu, a single-instance wake mutex, the system-wide Ctrl+Alt+Q
-//! hotkey and the tray-rect lookup that anchors the flyout are wired here too.
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+//! The tray icon/menu, the single-instance wake-up and the system-wide hotkey
+//! come from Tauri's cross-platform plugins (`single-instance` and
+//! `global-shortcut`). Only the Windows-specific extras (DWM frame stripping,
+//! tray-rect lookup via `Shell_NotifyIconGetRect`, tray promotion in the
+//! registry) are raw WinAPI calls in the `native` module.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,6 +30,7 @@ use serde_json::{Value, json};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tokio::sync::mpsc;
 use tower::ServiceExt;
 
@@ -117,6 +124,9 @@ struct ModeReply {
     tail_x: f64,
     /// True when the flyout is anchored to the tray icon / tray area.
     anchored: bool,
+    /// Edge of the flyout that carries the tail: `bottom` (flyout above a bottom
+    /// taskbar) or `top` (flyout below the macOS menu bar / a top panel).
+    tail_side: &'static str,
 }
 
 /// Logical `(x, y, width, height)` of a monitor's work area.
@@ -135,16 +145,20 @@ fn work_area_logical(monitor: Option<&tauri::Monitor>) -> (f64, f64, f64, f64) {
     }
 }
 
-/// Position for a flyout (panel or notice) directly above the tray icon.
-/// Returns `(width, height, x, y, tail_x, anchored)` in logical pixels. The
-/// tray sits on the primary monitor's taskbar, so the flyout follows the
-/// primary monitor; when the icon rect is unavailable (for example the icon is
-/// hidden somewhere the shell cannot report) it falls back to the bottom-right
-/// of the work area with the tail near the tray corner.
+/// Position for a flyout (panel or notice) anchored to the tray icon / tray area.
+/// Returns `(width, height, x, y, tail_x, anchored, tail_side)` in logical pixels.
+///
+/// - `bottom` (Windows taskbar, KDE/XFCE/Cinnamon panels): the flyout sits
+///   directly above the tray icon; on Windows the icon rect comes from
+///   `Shell_NotifyIconGetRect`, elsewhere it falls back to the bottom-right
+///   corner of the work area with the tail near the tray corner.
+/// - `top` (macOS menu bar, GNOME/Unity/Pantheon top panels): the OS does not
+///   expose the status-item rect, so the flyout drops from the top-right corner
+///   of the work area (already below the menu bar) with the tail pointing up.
 fn flyout_geometry(
     app: &AppHandle,
     mode: WindowMode,
-) -> tauri::Result<(f64, f64, f64, f64, f64, bool)> {
+) -> tauri::Result<(f64, f64, f64, f64, f64, bool, &'static str)> {
     let monitor = app.primary_monitor()?.or_else(|| {
         app.get_webview_window(MAIN_WINDOW)
             .and_then(|w| w.primary_monitor().ok().flatten())
@@ -157,24 +171,30 @@ fn flyout_geometry(
     let (width, height, _) = mode.spec();
     let width = width.min((area_w - 12.0).max(200.0));
     let height = height.min((area_h - 8.0).max(80.0));
-    let anchor = native::tray_anchor(scale);
-    let (x, y, anchor_cx, anchored) = match anchor {
-        Some(anchor) if anchor.cx >= area_x - 8.0 && anchor.cx <= area_x + area_w + 8.0 => {
-            let min_x = area_x + 6.0;
-            let max_x = (area_x + area_w - width - 6.0).max(min_x);
-            let x = (anchor.cx - width / 2.0).clamp(min_x, max_x);
-            let bottom = (anchor.top - TRAY_GAP).min(area_y + area_h);
-            let y = (bottom - height).max(area_y + 4.0);
-            (x.round(), y.round(), anchor.cx, true)
-        }
-        _ => {
-            let x = area_x + area_w - width - FALLBACK_MARGIN;
-            let y = area_y + area_h - height - FALLBACK_MARGIN;
-            (x.round(), y.round(), x + width - 36.0, false)
+    let side = native::tail_side();
+    let (x, y, anchor_cx, anchored) = if side == "top" {
+        let x = area_x + area_w - width - FALLBACK_MARGIN;
+        let y = area_y + FALLBACK_MARGIN;
+        (x.round(), y.round(), x + width - 36.0, false)
+    } else {
+        match native::tray_anchor(scale) {
+            Some(anchor) if anchor.cx >= area_x - 8.0 && anchor.cx <= area_x + area_w + 8.0 => {
+                let min_x = area_x + 6.0;
+                let max_x = (area_x + area_w - width - 6.0).max(min_x);
+                let x = (anchor.cx - width / 2.0).clamp(min_x, max_x);
+                let bottom = (anchor.top - TRAY_GAP).min(area_y + area_h);
+                let y = (bottom - height).max(area_y + 4.0);
+                (x.round(), y.round(), anchor.cx, true)
+            }
+            _ => {
+                let x = area_x + area_w - width - FALLBACK_MARGIN;
+                let y = area_y + area_h - height - FALLBACK_MARGIN;
+                (x.round(), y.round(), x + width - 36.0, false)
+            }
         }
     };
     let tail_x = (anchor_cx - x).clamp(26.0, width - 26.0);
-    Ok((width, height, x, y, tail_x, anchored))
+    Ok((width, height, x, y, tail_x, anchored, side))
 }
 
 /// Size, position, show or hide the one application window for a mode.
@@ -193,9 +213,10 @@ fn apply_window_mode(
             height: 0.0,
             tail_x: 0.0,
             anchored: false,
+            tail_side: "bottom",
         });
     }
-    let (width, height, x, y, tail_x, anchored) =
+    let (width, height, x, y, tail_x, anchored, tail_side) =
         if matches!(mode, WindowMode::Panel | WindowMode::Notice) {
             flyout_geometry(app, mode)?
         } else {
@@ -206,7 +227,7 @@ fn apply_window_mode(
             let height = height.min((area_h - 24.0).max(140.0));
             let x = area_x + (area_w - width) / 2.0;
             let y = area_y + (area_h - height) / 2.0;
-            (width, height, x.round(), y.round(), 0.0, false)
+            (width, height, x.round(), y.round(), 0.0, false, "bottom")
         };
     // Position while still hidden/old first so the window never flashes at a stale spot.
     window.set_size(tauri::LogicalSize::new(width, height))?;
@@ -231,20 +252,32 @@ fn apply_window_mode(
         height,
         tail_x,
         anchored,
+        tail_side,
     })
 }
 
-/// Put the window on the taskbar, which is also what makes it reachable with
-/// Alt+Tab on Windows (`ITaskbarList::AddTab`).
+/// Put the window on the taskbar / Dock while it is open so it is reachable with
+/// Alt+Tab (Windows), the task switcher (Linux) or the Dock and Cmd+Tab (macOS,
+/// where the app is an Accessory — menu-bar only — at rest).
 fn enter_taskbar(window: &tauri::WebviewWindow) {
     if !IN_TASKBAR.swap(true, Ordering::Relaxed) {
+        #[cfg(target_os = "macos")]
+        let _ = window
+            .app_handle()
+            .set_activation_policy(tauri::ActivationPolicy::Regular);
+        #[cfg(not(target_os = "macos"))]
         let _ = window.set_skip_taskbar(false);
     }
 }
 
-/// Remove the taskbar button (and with it the Alt+Tab entry).
+/// Remove the taskbar button / Dock icon (and with it the Alt+Tab entry).
 fn leave_taskbar(window: &tauri::WebviewWindow) {
     if IN_TASKBAR.swap(false, Ordering::Relaxed) {
+        #[cfg(target_os = "macos")]
+        let _ = window
+            .app_handle()
+            .set_activation_policy(tauri::ActivationPolicy::Accessory);
+        #[cfg(not(target_os = "macos"))]
         let _ = window.set_skip_taskbar(true);
     }
 }
@@ -528,7 +561,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let autostart = CheckMenuItem::with_id(
         app,
         "autostart",
-        "Автозапуск при входе в Windows",
+        "Автозапуск при входе в систему",
         true,
         autostart_on,
         None::<&str>,
@@ -589,35 +622,24 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Windows integration that needs raw WinAPI calls: single-instance mutex with
-/// a wake event, and the system-wide Ctrl+Alt+Q hotkey.
+/// Windows integration that needs raw WinAPI calls: the tray-rect lookup that
+/// anchors the flyout above the icon, tray promotion on Windows 11 and DWM
+/// frame stripping. Single instance and the global hotkey are cross-platform and
+/// come from the `single-instance` and `global-shortcut` plugins.
 #[cfg(windows)]
 mod native {
     use std::ffi::c_void;
 
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn CreateMutexW(attrs: *mut c_void, owner: i32, name: *const u16) -> *mut c_void;
-        fn CreateEventW(
-            attrs: *mut c_void,
-            manual_reset: i32,
-            initial_state: i32,
-            name: *const u16,
-        ) -> *mut c_void;
-        fn OpenEventW(access: u32, inherit: i32, name: *const u16) -> *mut c_void;
-        fn SetEvent(handle: *mut c_void) -> i32;
-        fn WaitForSingleObject(handle: *mut c_void, millis: u32) -> u32;
-        fn CloseHandle(handle: *mut c_void) -> i32;
-        fn GetCurrentProcessId() -> u32;
-        fn GetLastError() -> u32;
-        fn SetLastError(code: u32);
+    /// The Windows taskbar sits at the bottom (or the side): the flyout opens
+    /// above the tray icon with its tail pointing down.
+    pub fn tail_side() -> &'static str {
+        "bottom"
     }
+
+    pub fn configure_startup(_app: &tauri::AppHandle) {}
 
     #[link(name = "user32")]
     unsafe extern "system" {
-        fn RegisterHotKey(hwnd: *mut c_void, id: i32, modifiers: u32, vk: u32) -> i32;
-        fn UnregisterHotKey(hwnd: *mut c_void, id: i32) -> i32;
-        fn GetMessageW(msg: *mut Msg, hwnd: *mut c_void, min: u32, max: u32) -> i32;
         fn EnumWindows(
             callback: unsafe extern "system" fn(*mut c_void, isize) -> i32,
             lparam: isize,
@@ -709,110 +731,6 @@ mod native {
         pub top: f64,
     }
 
-    #[repr(C)]
-    struct Point {
-        x: i32,
-        y: i32,
-    }
-
-    #[repr(C)]
-    struct Msg {
-        hwnd: *mut c_void,
-        message: u32,
-        w_param: usize,
-        l_param: isize,
-        time: u32,
-        pt: Point,
-        private: u32,
-    }
-
-    const ERROR_ALREADY_EXISTS: u32 = 183;
-    const EVENT_MODIFY_STATE: u32 = 0x0002;
-    const WAIT_OBJECT_0: u32 = 0;
-    const WM_HOTKEY: u32 = 0x0312;
-    const MOD_ALT: u32 = 0x0001;
-    const MOD_CONTROL: u32 = 0x0002;
-    const MOD_NOREPEAT: u32 = 0x4000;
-    const HOTKEY_ID: i32 = 0x51;
-    const VK_Q: u32 = 0x51;
-
-    fn wide(text: &str) -> Vec<u16> {
-        text.encode_utf16().chain(std::iter::once(0)).collect()
-    }
-
-    /// Kernel handles kept for the lifetime of the process.
-    pub struct InstanceHandles {
-        _mutex: isize,
-        wake_event: isize,
-    }
-
-    // Raw handles are only used by the dedicated listener thread.
-    unsafe impl Send for InstanceHandles {}
-
-    /// First instance gets handles; a later launch pokes the wake event of the
-    /// running instance (so it can surface its panel) and returns `None`.
-    pub fn claim_single_instance() -> Option<InstanceHandles> {
-        let mutex_name = wide(r"Local\Qwark.Rust.Desktop.Mutex");
-        let event_name = wide(r"Local\Qwark.Rust.Desktop.Wake");
-        unsafe {
-            SetLastError(0);
-            let mutex = CreateMutexW(std::ptr::null_mut(), 0, mutex_name.as_ptr());
-            let already_running = GetLastError() == ERROR_ALREADY_EXISTS;
-            if already_running {
-                let existing = OpenEventW(EVENT_MODIFY_STATE, 0, event_name.as_ptr());
-                if !existing.is_null() {
-                    SetEvent(existing);
-                    CloseHandle(existing);
-                }
-                return None;
-            }
-            let event = CreateEventW(std::ptr::null_mut(), 0, 0, event_name.as_ptr());
-            Some(InstanceHandles {
-                _mutex: mutex as isize,
-                wake_event: event as isize,
-            })
-        }
-    }
-
-    /// Blocks on a background thread until a later launch signals the wake event.
-    pub fn spawn_wake_listener(handles: InstanceHandles, on_wake: impl Fn() + Send + 'static) {
-        std::thread::spawn(move || {
-            let event = handles.wake_event as *mut c_void;
-            loop {
-                let result = unsafe { WaitForSingleObject(event, u32::MAX) };
-                if result != WAIT_OBJECT_0 {
-                    break;
-                }
-                on_wake();
-            }
-        });
-    }
-
-    /// Registers Ctrl+Alt+Q system-wide and reports presses on a dedicated thread.
-    pub fn spawn_hotkey_listener(on_press: impl Fn() + Send + 'static) {
-        std::thread::spawn(move || unsafe {
-            if RegisterHotKey(
-                std::ptr::null_mut(),
-                HOTKEY_ID,
-                MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
-                VK_Q,
-            ) == 0
-            {
-                tracing::warn!(
-                    "Ctrl+Alt+Q is already taken by another program; the tray icon still works"
-                );
-                return;
-            }
-            let mut msg: Msg = std::mem::zeroed();
-            while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
-                if msg.message == WM_HOTKEY {
-                    on_press();
-                }
-            }
-            UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID);
-        });
-    }
-
     unsafe extern "system" fn collect_tray_windows(hwnd: *mut c_void, lparam: isize) -> i32 {
         let search = unsafe { &mut *(lparam as *mut TrayWindowSearch) };
         let mut pid = 0u32;
@@ -834,7 +752,7 @@ mod native {
     /// the ids until `Shell_NotifyIconGetRect` answers.
     fn tray_icon_rect() -> Option<WinRect> {
         let mut search = TrayWindowSearch {
-            pid: unsafe { GetCurrentProcessId() },
+            pid: std::process::id(),
             hwnds: Vec::new(),
         };
         unsafe {
@@ -928,24 +846,57 @@ mod native {
     }
 }
 
+/// macOS / Linux shell integration.
+///
+/// Neither platform exposes the screen rectangle of a tray / menu-bar icon to
+/// user applications, so the flyout is placed against the corner of the work
+/// area on the side where the panel lives, and the tail points at that corner.
 #[cfg(not(windows))]
 mod native {
-    pub struct InstanceHandles;
-
     pub struct TrayAnchor {
         pub cx: f64,
         pub top: f64,
     }
 
-    pub fn strip_window_frame(_hwnd: *mut std::ffi::c_void) {}
-
-    pub fn claim_single_instance() -> Option<InstanceHandles> {
-        Some(InstanceHandles)
+    /// Edge of the flyout that carries the tail.
+    ///
+    /// macOS keeps status items in the menu bar at the top of the screen, and
+    /// GNOME / Unity / Pantheon keep their top bar there too, so the flyout
+    /// drops from the top-right corner with the tail pointing up. Other Linux
+    /// desktops (KDE, XFCE, Cinnamon, MATE, LXQt) use a bottom panel: the flyout
+    /// sits in the bottom-right corner above it with the tail pointing down.
+    pub fn tail_side() -> &'static str {
+        #[cfg(target_os = "macos")]
+        {
+            "top"
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let desktop = std::env::var("XDG_CURRENT_DESKTOP")
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if desktop.contains("gnome")
+                || desktop.contains("unity")
+                || desktop.contains("pantheon")
+            {
+                "top"
+            } else {
+                "bottom"
+            }
+        }
     }
 
-    pub fn spawn_wake_listener(_handles: InstanceHandles, _on_wake: impl Fn() + Send + 'static) {}
+    /// macOS: Qwark lives in the menu bar (Accessory) while at rest, so there is
+    /// no Dock icon and no Cmd+Tab entry until a window is actually shown.
+    #[cfg(target_os = "macos")]
+    pub fn configure_startup(app: &tauri::AppHandle) {
+        if let Err(err) = app.set_activation_policy(tauri::ActivationPolicy::Accessory) {
+            tracing::warn!(error = %err, "could not hide the Dock icon");
+        }
+    }
 
-    pub fn spawn_hotkey_listener(_on_press: impl Fn() + Send + 'static) {}
+    #[cfg(not(target_os = "macos"))]
+    pub fn configure_startup(_app: &tauri::AppHandle) {}
 
     pub fn tray_anchor(_scale: f64) -> Option<TrayAnchor> {
         None
@@ -1005,11 +956,6 @@ fn init_logging(data_dir: &std::path::Path) {
 // ------------------------------------------------------------------------ main
 
 fn main() {
-    let Some(instance) = native::claim_single_instance() else {
-        // Another Qwark is already running; it was asked to surface its panel.
-        return;
-    };
-
     let paths = AppPaths::resolve(None);
     init_logging(&paths.data_dir);
     tracing::info!(
@@ -1038,6 +984,11 @@ fn main() {
     };
 
     tauri::Builder::default()
+        // Must be registered first: a second launch wakes the running instance
+        // (panel opens) and exits before any window is created.
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            let _ = app.emit("qwark:tray", json!({ "action": "open" }));
+        }))
         .manage(tauri_state)
         .invoke_handler(tauri::generate_handler![
             qwark_api,
@@ -1063,6 +1014,7 @@ fn main() {
                 }
                 let _ = window.hide();
                 leave_taskbar(&window);
+                native::configure_startup(app.handle());
                 if !onboarding_done
                     && let Err(err) =
                         apply_window_mode(app.handle(), &window, WindowMode::Onboarding)
@@ -1077,14 +1029,41 @@ fn main() {
                 native::promote_tray_icon();
             }
 
-            let wake_app = app.handle().clone();
-            native::spawn_wake_listener(instance, move || {
-                let _ = wake_app.emit("qwark:tray", json!({ "action": "open" }));
-            });
-            let hotkey_app = app.handle().clone();
-            native::spawn_hotkey_listener(move || {
-                let _ = hotkey_app.emit("qwark:hotkey", ());
-            });
+            // System-wide Ctrl+Alt+Q (Control+Option+Q on macOS) through the official
+            // plugin: Win32 RegisterHotKey, Carbon on macOS, X11 on Linux. Registering
+            // after the plugin is set up keeps a taken combination or a Wayland session
+            // (where global shortcuts are not available) from stopping the app: it is
+            // logged and the tray icon still opens Qwark.
+            let hotkey = tauri_plugin_global_shortcut::Shortcut::new(
+                Some(
+                    tauri_plugin_global_shortcut::Modifiers::CONTROL
+                        | tauri_plugin_global_shortcut::Modifiers::ALT,
+                ),
+                tauri_plugin_global_shortcut::Code::KeyQ,
+            );
+            let hotkey_plugin = tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(move |app, shortcut, event| {
+                    if shortcut.matches(
+                        tauri_plugin_global_shortcut::Modifiers::CONTROL
+                            | tauri_plugin_global_shortcut::Modifiers::ALT,
+                        tauri_plugin_global_shortcut::Code::KeyQ,
+                    ) && event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed
+                    {
+                        let _ = app.emit("qwark:hotkey", ());
+                    }
+                })
+                .build();
+            app.handle().plugin(hotkey_plugin)?;
+            if let Err(err) = app
+                .handle()
+                .global_shortcut()
+                .register(hotkey)
+            {
+                tracing::warn!(
+                    error = %err,
+                    "Ctrl+Alt+Q is already taken (or unavailable on this desktop); the tray icon still works"
+                );
+            }
 
             // Due timers/alarms/reminders keep running while the app is alive.
             let scheduler_state = state_for_setup.clone();

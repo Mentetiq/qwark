@@ -28,7 +28,11 @@ pub struct AppPaths {
 
 impl AppPaths {
     /// Resolve the data directory: explicit `--data-dir`, then `QWARK_RS_DATA_DIR`,
-    /// then `%LOCALAPPDATA%\QwarkRS` on Windows, then `$HOME/.local/share/QwarkRS`.
+    /// then the platform default:
+    ///
+    /// - Windows: `%LOCALAPPDATA%\QwarkRS`
+    /// - macOS: `~/Library/Application Support/QwarkRS`
+    /// - Linux and other Unix: `$XDG_DATA_HOME/qwark-rs`, else `~/.local/share/QwarkRS`
     pub fn resolve(explicit: Option<&Path>) -> Self {
         let data_dir = if let Some(dir) = explicit {
             dir.to_path_buf()
@@ -36,15 +40,8 @@ impl AppPaths {
             std::env::var_os("QWARK_RS_DATA_DIR").filter(|v| !v.is_empty())
         {
             PathBuf::from(env_dir)
-        } else if let Some(local) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
-            PathBuf::from(local).join("QwarkRS")
-        } else if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
-            PathBuf::from(home)
-                .join(".local")
-                .join("share")
-                .join("QwarkRS")
         } else {
-            PathBuf::from(".qwark-rs-data")
+            default_data_dir()
         };
         Self::from_dir(data_dir)
     }
@@ -53,6 +50,34 @@ impl AppPaths {
         let db_path = data_dir.join("qwark.db");
         Self { data_dir, db_path }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn default_data_dir() -> PathBuf {
+    if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(home)
+            .join("Library")
+            .join("Application Support")
+            .join("QwarkRS");
+    }
+    PathBuf::from(".qwark-rs-data")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn default_data_dir() -> PathBuf {
+    if let Some(local) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+        return PathBuf::from(local).join("QwarkRS");
+    }
+    if let Some(xdg) = std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(xdg).join("qwark-rs");
+    }
+    if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(home)
+            .join(".local")
+            .join("share")
+            .join("QwarkRS");
+    }
+    PathBuf::from(".qwark-rs-data")
 }
 
 #[derive(Debug, Clone)]

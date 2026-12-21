@@ -1467,6 +1467,37 @@ html.is-desktop[data-panel-enter="1"] .panel {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* Top-panel desktops (macOS menu bar, GNOME / Unity / Pantheon top bars): the
+   flyout hangs below the status icon with the tail on its top edge, pointing up.
+   qwark_set_mode answers tailSide: "top" on those systems. */
+html.is-desktop[data-tail-side="top"] .panel {
+  top: 14px; bottom: 0;
+  transform-origin: calc(var(--tail-x, 50%)) -16px;
+}
+html.is-desktop[data-tail-side="top"] .panel::after {
+  bottom: auto; top: -7px;
+  border-right: 0; border-bottom: 0;
+  border-left: 1px solid var(--color-border); border-top: 1px solid var(--color-border);
+  border-radius: 3px 0 0 0;
+}
+html.is-desktop[data-tail-side="top"][data-panel-enter="1"] .panel {
+  animation-name: panelFlyoutInTop;
+}
+@keyframes panelFlyoutInTop {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+html.is-desktop[data-tail-side="top"][data-win-mode="notice"] .toast-region {
+  top: 22px; bottom: 8px;
+}
+html.is-desktop[data-tail-side="top"][data-win-mode="notice"] .toast::after {
+  bottom: auto; top: -6px;
+  border-right: 0; border-bottom: 0;
+  border-left: 1px solid color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
+  border-top: 1px solid color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
+  border-bottom-right-radius: 0; border-top-left-radius: 3px;
+}
+
 /* toasts in the flyout live inside the card, so they drop their wide shadow too */
 html.is-desktop .toast { box-shadow: none; }
 
