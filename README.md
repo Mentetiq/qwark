@@ -269,6 +269,16 @@ qwark/
 - [`replica/features.csv`](replica/features.csv) — feature matrix (53 features, every must-have shipped).
 - [`replica/build-log.md`](replica/build-log.md) — screen-by-screen build record and verification results.
 - [`replica/scripts/make_icons.py`](replica/scripts/make_icons.py) — regenerates the logo icons from pure vector geometry; `banner.html` renders the banner above.
+- [`SECURITY.md`](SECURITY.md) — how to report a vulnerability, the security design and how to verify a release.
+
+## { Security }
+
+- **No listening ports** — the shipped app reaches its axum router through Tauri IPC only; nothing binds a socket.
+- **Secrets stay in the OS keychain** — API key and GitHub token live in Windows Credential Manager / macOS Keychain / Secret Service. The UI, API responses and the JSON export only ever see the last four characters; SQLite and `qwark.log` never contain them.
+- **No shell, typed actions only** — URLs are restricted to `http`/`https`, app launches come from a fixed allow-list, power actions need an explicit confirmation, and every process is started with an `argv` array, never through a shell.
+- **Hardened webview** — the embedded UI runs under a restrictive Content-Security-Policy (`script-src 'self'`, no remote origins, no frames), loads no remote scripts or fonts, and every model, memory or user string is HTML-escaped before it reaches the DOM. Model output is never executed as a command: local commands are parsed only from your own messages.
+- **Least-privilege CI** — CI runs with a read-only token; only the release publish job receives write access. Release binaries are built by GitHub Actions from the tagged commit; verify them against the SHA-256 published in the release notes.
+- Reporting a vulnerability: see [`SECURITY.md`](SECURITY.md) (GitHub private vulnerability reporting).
 
 ## { Limits }
 

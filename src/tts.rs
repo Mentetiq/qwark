@@ -212,6 +212,10 @@ fn candidate_roots() -> Vec<PathBuf> {
             dir = current.parent().map(Path::to_path_buf);
         }
     }
+    // Development convenience only: the compile-time project folder would otherwise
+    // embed the builder's absolute path (user name / directory layout) into release
+    // binaries. Release builds rely on the exe ancestors, QWARK_HOME and the cwd.
+    #[cfg(debug_assertions)]
     push(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
     if let Ok(cwd) = std::env::current_dir() {
         push(cwd);

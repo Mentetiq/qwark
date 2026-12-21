@@ -184,3 +184,25 @@ codebase, with native behaviour on each instead of a Windows-only shell.
   `Qwark-macos-universal` (lipo) from a tag. The Windows-only native smoke
   (`native_smoke.py`) still validates the real exe; browser E2E is
   OS-independent.
+
+### Pass 6 security review
+
+- **CSP**: the shipped webview now carries the same restrictive policy as the
+  loopback harness (`script-src 'self'`, `object-src 'none'`, `frame-ancestors
+  'none'`, IPC origins only in `connect-src`) instead of `csp: null`.
+- **Bundled SQLite**: `rusqlite` 0.37 ? 0.44 / `libsqlite3-sys` 0.41 (SQLite
+  3.55.0), clearing RUSTSEC-2026-0459 (CVE-2026-119375, stale page-cache bytes
+  from a crafted DB + mismatched WAL).
+- **Build paths**: the compile-time `CARGO_MANIFEST_DIR` voice-runtime fallback
+  is debug-only, so release binaries no longer embed the builder's absolute path.
+- **CI/CD**: read-only `contents` permission with `persist-credentials: false`
+  in CI and release build jobs; the write token is scoped to the publish job.
+- **History**: commit author/committer email rewritten to the GitHub noreply
+  address.
+- Reviewed clean: SQL is fully parameterised; secrets never returned/logged
+  (mask only); URLs scheme-checked (`http`/`https`); shell-free process spawns;
+  TTS voice ids whitelisted; SPA fallback only serves embedded assets; HTML
+  output escaped (`esc()`), no `eval`/`innerHTML` sinks with raw data. Remaining
+  advisories are "unmaintained" notices for transitive crates (chrono,
+  zbus_names/zvariant via Tauri/libsecret on Linux) with no known exploit.
+
