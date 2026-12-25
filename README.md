@@ -2,9 +2,6 @@
   <img src="assets/banner.png" alt="Qwark — quiet desktop companion" width="100%" />
 </div>
 
-<p align="center">
-  <strong>English</strong> · <a href="README.ru.md">Русский</a>
-</p>
 
 <p align="center">
   <img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=19&pause=1400&color=FFA476&center=true&vCenter=true&width=780&lines=A+quiet+companion+on+your+Windows%2C+Linux+or+Mac+desktop.;Chat%2C+timers%2C+memories%2C+weather+%E2%80%94+local-first+in+Rust.;16+languages.+20+local+neural+voices.+One+tiny+app.;Hidden+at+rest.+One+keystroke+away%3A+Ctrl%2BAlt%2BQ." alt="Typing SVG" />
